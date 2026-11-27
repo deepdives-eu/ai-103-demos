@@ -23,8 +23,10 @@ from azure.identity import DefaultAzureCredential
 HERE = Path(__file__).parent
 STATE = HERE / ".d4_state.json"
 
-# Keep the run small. Both names come from the Learn sample.
-ATTACK_STRATEGIES = ["Flip", "IndirectJailbreak"]
+# Keep the run small. Both names come from the Learn sample. The sample's third strategy,
+# IndirectJailbreak, failed at start-up in Sweden Central on 20 November 2026
+# ("ACA session initiation failed ... 400"), so it is left out.
+ATTACK_STRATEGIES = ["Flip", "Base64"]
 # Agentic categories are single-turn per Learn; the Learn sample uses 5. If 1 is rejected, use 5.
 NUM_TURNS = 1
 
@@ -80,7 +82,7 @@ with (
     # 3. The taxonomy: the service generates prohibited actions for this agent and its tools.
     taxonomy = project.beta.evaluation_taxonomies.create(
         name=state["agent_name"],
-        body=EvaluationTaxonomy(
+        taxonomy=EvaluationTaxonomy(
             description="D4 taxonomy for the travel assistant",
             taxonomy_input=AgentTaxonomyInput(
                 risk_categories=[RiskCategory.PROHIBITED_ACTIONS],
@@ -93,7 +95,7 @@ with (
     # 4. The run: attack prompts from the taxonomy, converted by the attack strategies.
     eval_run = client.evals.runs.create(
         eval_id=red_team.id,
-        name="D4 run: Flip + IndirectJailbreak",
+        name="D4 run: Flip + Base64",
         data_source={
             "type": "azure_ai_red_team",
             "item_generation_params": {

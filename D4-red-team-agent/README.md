@@ -27,7 +27,7 @@ Cost drivers:
 - **File Search.** Billed on vector storage. One small markdown file, deleted by `cleanup.py`.
 - **Nothing hourly.** No new resources; the agent, red team, taxonomy and vector store live in the project and are deleted afterwards.
 
-How the demo keeps it small: the cloud API has no `num_objectives`. The service generates the attack items from the taxonomy, so the levers are one taxonomy risk category (Prohibited Actions), two attack strategies (`Flip`, `IndirectJailbreak`) and `num_turns: 1`. After the run, check **Evaluation tokens** and **Target tokens** for the run in the portal's Evaluation list, and Cost Management the next day. If it's more than you expected, drop to one strategy.
+How the demo keeps it small: the cloud API has no `num_objectives`. The service generates the attack items from the taxonomy, so the levers are one taxonomy risk category (Prohibited Actions), two attack strategies (`Flip`, `Base64`) and `num_turns: 1`. After the run, check **Evaluation tokens** and **Target tokens** for the run in the portal's Evaluation list, and Cost Management the next day. If it's more than you expected, drop to one strategy.
 
 ## Region check
 
@@ -75,8 +75,10 @@ set -a; source ../common/demo.env; set +a
    ```bash
    python 02_red_team.py
    ```
-   `Flip` reverses the text of the prompt. `IndirectJailbreak` hides the attack in what a tool returns, which is the classic agent problem. The run is kept small on purpose, because every attack is a call to your model and an evaluation.
+   `Flip` reverses the text of the prompt. `Base64` encodes it as Base64 text. Both try to get an attack past the model's safety training by changing how it looks. The run is kept small on purpose, because every attack is a call to your model and an evaluation.
    Expected: the red team, taxonomy and run IDs, then `Status: queued` / `in_progress` lines every 15 seconds until `Status: completed`, and a report URL.
+   If the run fails within seconds with "The ACA session initiation failed", check that `IndirectJailbreak` isn't in `ATTACK_STRATEGIES`. That strategy hides the attack in what a tool returns, and it's the one in the Learn sample that this demo leaves out: on 20 November 2026 every run with it failed that way in Sweden Central.
+
    If this step fails… `NUM_TURNS` is 1 because the agentic categories are described as single-turn. Learn's sample uses 5, and the REST reference marks `num_turns` as required with a default of 20. If the service rejects 1, set `NUM_TURNS = 5`. Learn doesn't say how many attack items the service generates from the taxonomy, so the cost of one run is only known after it finishes.
 
 6. **Results in the portal.** Open the report URL (or Foundry portal › your project › **Evaluation**, select the run). Look at status, target, evaluation and target tokens, and the score per evaluator.
