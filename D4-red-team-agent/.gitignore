@@ -2,3 +2,4 @@
 .venv-local/
 .d4_state.json
 out/
+.scan_*/

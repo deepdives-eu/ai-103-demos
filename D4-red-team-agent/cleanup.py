@@ -47,5 +47,7 @@ with (
         attempt("vector store", lambda: openai.vector_stores.delete(state["vector_store_id"]))
 
 shutil.rmtree(HERE / "out", ignore_errors=True)
+for scan_dir in HERE.glob(".scan_*"):  # local scan output, unredacted
+    shutil.rmtree(scan_dir, ignore_errors=True)
 STATE.unlink(missing_ok=True)
 print("Local state and out/ removed")

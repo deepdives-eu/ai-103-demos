@@ -111,7 +111,7 @@ set -a; source ../common/demo.env; set +a
 python cleanup.py
 ```
 
-Deletes the red team (and its runs), the taxonomy, the agent (all versions) and the vector store, then removes `out/` and `.d4_state.json`. The shared Foundry resource, project and deployments stay. If the local scan ran, `out/local-scan.json` (unredacted) is deleted with `out/`.
+Deletes the red team (and its runs), the taxonomy, the agent (all versions) and the vector store, then removes `out/` and `.d4_state.json`. The shared Foundry resource, project and deployments stay. If the local scan ran, its `.scan_*` folders (unredacted) are deleted too.
 
 ## Files
 
