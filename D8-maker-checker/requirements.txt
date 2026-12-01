@@ -3,7 +3,10 @@
 # agent-framework 1.0.0 or later with the Foundry provider, as Learn installs them:
 #   https://learn.microsoft.com/azure/foundry-classic/how-to/how-to-migrate-prompt-flow-to-agent-framework
 #   FoundryChatClient: https://learn.microsoft.com/agent-framework/integrations/by-component/model-providers/microsoft-foundry
-agent-framework>=1.0.0
+# Pinned to 1.26.0: agent-framework 1.26.1 and 1.26.2 were hijacked on PyPI on 2026-11-17
+#   and shipped a credential stealer that runs on Python startup (since removed from PyPI).
+#   https://www.stepsecurity.io/blog/microsoft-agent-framework-pypi-package-compromised
+agent-framework==1.26.0
 agent-framework-foundry
 # Learn gives no minimum version for azure-identity or pydantic.
 azure-identity
