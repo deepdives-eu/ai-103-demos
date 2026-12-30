@@ -70,12 +70,15 @@ Role assignments can take a few minutes to apply. If the first call fails with a
    Expected: `scope 'alice': n memory item(s)` with the content, and `scope 'bob': 0 memory item(s)`.
    If this step shows 0 items for both users although `recall` worked: with scope `{{$userId}}`, Learn says the `x-memory-user-id` header value "is used as the user ID". The script assumes the stored scope is exactly that string, so `list_memories(scope="alice")` finds it. If your store keeps it differently, use a static scope instead (`scope="alice"` in the tool, one agent version per user).
 
-8. **Run `python memory_demo.py forget`.** Users can ask the agent to forget. When a request is an explicit remember or forget command, the tool applies it straight away, with no update delay.
-   Expected: `memory_command_call {"action": "forget", "content": "..."} completed`, then the list without the mushroom item. If the item was stored together with "vegetarian" as one memory, the remaining item may be rewritten rather than gone. Read whatever the list shows.
+8. **Run `python memory_demo.py forget`.** Users can ask the agent to forget. Learn says that the tool applies an explicit remember or forget command immediately and returns memory command items in the response.
+   Expected: the agent confirms that it has forgotten the preference. If the response has a memory command item, the script also prints a line like `memory_command_call {"action": "forget", "content": "..."} completed`.
+   In our run on 30 December 2026 that line didn't appear, and the list printed right after the answer still showed the mushroom item. Run `python memory_demo.py list` again after a few seconds: the item was gone then. If the item was stored together with "vegetarian" as one memory, the remaining item may be rewritten rather than gone.
+   If the item stays: Learn's troubleshooting says that a response without memory command items can mean the input wasn't recognized as a remember or forget command. Try more direct wording in `FORGET` in `memory_demo.py`.
    This step uses the memory tool inline on a plain Responses call with an explicit scope, exactly as the Learn sample does, rather than the agent.
 
 9. **Run `python memory_demo.py delete-item`** (optional, only if anything is left). As the developer you can delete items directly by ID. That is what you would build a "delete my data" button on. There is also a call to wipe a whole user scope.
    Expected: `Deleted <id>`, then `scope 'alice': 0 memory item(s)`.
+   In our run on 30 December 2026 the list printed right after the delete still showed the item. Run `python memory_demo.py list` again after a few seconds: it was gone then.
 
 10. **Wrap up, no command.** A memory store, one tool on the agent, a scope per user. Short-term memory is the conversation. Long-term memory is this. It is in preview, so check the docs before you build on it.
 
