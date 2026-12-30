@@ -6,6 +6,6 @@
     "gpt-5.4-nano": {"input": null, "output": null},
     "gpt-5.4-mini": {"input": null, "output": null},
     "gpt-5.4": {"input": null, "output": null},
-    "o4-mini": {"input": null, "output": null}
+    "gpt-5.5": {"input": null, "output": null}
   }
 }

@@ -26,7 +26,7 @@ Cost drivers, all pay-per-token, Global Standard:
 - **Optional mode change (step 7)**: 4 more prompts.
 - **Nothing hourly.** The router is a Global Standard deployment, billed per token. `./cleanup.sh` deletes it anyway.
 
-**Only models sold directly by Azure.** By default the router's pool for version `2025-11-18` includes models from OpenAI, DeepSeek, Meta, xAI, Fireworks and Anthropic. Anthropic's Claude models are partner models billed through Marketplace, which Azure credits don't cover; Learn says the router only uses them if you deploy them yourself first. This demo doesn't rely on that: `setup.sh` restricts the router to a **model subset** of four Azure OpenAI models (`gpt-5.4-nano`, `gpt-5.4-mini`, `gpt-5.4`, `o4-mini`). Learn: new models "are not included in your selection unless you explicitly add them", and the subset is also the failover set, so prompts don't go to models you didn't approve.
+**Only models sold directly by Azure.** By default the router's pool for version `2025-11-18` includes models from OpenAI, Microsoft AI, DeepSeek, Meta, xAI, Fireworks and Anthropic. Anthropic's Claude models are partner models billed through Marketplace, which Azure credits don't cover; Learn says the router only uses them if you deploy them yourself first. This demo doesn't rely on that: `setup.sh` restricts the router to a **model subset** of four Azure OpenAI models (`gpt-5.4-nano`, `gpt-5.4-mini`, `gpt-5.4`, `gpt-5.5`). Learn: new models aren't added to a subset automatically, and a model that retires leaves the pool, so you replace it yourself. That happened to `o4-mini`, which was in this subset until it retired on November 19, 2026. And the subset is also the failover set, so prompts don't go to models you didn't approve.
 
 ## Prerequisites
 
@@ -55,23 +55,23 @@ The deployment is created in step 2. To use another deployment name, set `ROUTER
 
 2. **Run `./setup.sh`.** This creates the deployment in Balanced mode and waits until it is ready.
    Expected: the deployment JSON with your `routing` block, then `Deployment model-router: Succeeded, routing mode balanced`.
-   If this step fails: check that the Foundry resource is in a supported region (Sweden Central is). If the error points at the routing models, compare each name and version with the supported models table on Learn and with the Global Standard region table for your region. If it mentions a policy, an Azure Policy blocks the publisher (see Prerequisites). If `curl` says the token expired, run `az login` again.
+   If this step fails: check that the Foundry resource is in a supported region (Sweden Central is). If the error points at the routing models, a model in the subset has probably retired: compare each name and version with the [supported models table](https://learn.microsoft.com/azure/foundry/openai/concepts/model-router-models#supported-models) on Learn and with the Global Standard region table for your region. If it mentions a policy, an Azure Policy blocks the publisher (see Prerequisites). If `curl` says the token expired, run `az login` again.
 
 3. **Run `python route_demo.py ask`.** Four prompts to the one deployment: two easy, two hard. For each prompt the script prints the `model` field of the response: the underlying model that answered.
-   Expected: the easy prompts answered by a small model (for example `gpt-5.4-nano-...`), the hard ones by a bigger or reasoning model (for example `gpt-5.4-...` or `o4-mini-...`), always one of the four in the subset. Which model the router picks is its decision and can change between runs.
+   Expected: the easy prompts answered by a small model (for example `gpt-5.4-nano-...`), the hard ones by a bigger or reasoning model (for example `gpt-5.4-...` or `gpt-5.5-...`), always one of the four in the subset. Which model the router picks is its decision and can change between runs. In our test in Balanced mode the capital city question went to `gpt-5.4`, so don't be surprised if an easy prompt gets a bigger model.
    If this step fails: with a 404 or `DeploymentNotFound`, the deployment isn't ready yet; wait a minute. With a 401 or 403, check your Foundry User role assignment. If a hard prompt shows status `incomplete`, it ran out of output tokens; raise `MAX_OUTPUT_TOKENS` in the script.
 
 4. **Read the table.** Under the answers the script prints one line per prompt: input tokens, output tokens, reasoning tokens (part of output), seconds and, if `prices.json` is filled in, the cost including the router charge on input.
    Expected: the easy prompts use a few dozen tokens and few or no reasoning tokens; the hard ones use far more, mostly reasoning. That's where the money goes.
 
 5. **Run `python route_demo.py baseline`.** The same four prompts straight to the shared `gpt-5.4-mini` deployment, no router.
-   Expected: every line says `gpt-5.4-mini-...`. Compare tokens, time and cost with step 4. With only four prompts this is an illustration, not a benchmark. Learn recommends comparing the router with your current model on your own workload before switching.
+   Expected: every line says `gpt-5.4-mini`. Compare tokens, time and cost with step 4. With only four prompts this is an illustration, not a benchmark. Learn recommends comparing the router with your current model on your own workload before switching.
 
 6. **Run `python route_demo.py trace`** (preview). One hard prompt through Chat Completions with the preview header that asks for routing metadata.
    Expected: `Routed to model: ...`, `Routing mode: balanced`, and one routing decision with its attempts, for example `Attempt 1: <model> - HTTP 200 (selected)`. Two attempts with the first one failed means the router fell back to another model in the subset.
    If this step fails or shows `No model selection details were returned.`: the metadata is optional during preview. The `model` field still shows the answering model. Learn's sample uses an API key and the `AZURE_OPENAI_ENDPOINT`; this script uses Entra ID and `https://<FOUNDRY>.openai.azure.com`. If you get a 401, check that `FOUNDRY` in `../common/demo.env` is your resource name.
 
-7. **Optional: run `./setup.sh cost`, wait five minutes, then `python route_demo.py ask` again.** The same deployment, now in Cost mode. Learn: a routing mode change can take up to five minutes to take effect.
+7. **Optional: run `./setup.sh cost`, wait until `trace` says `cost` (about ten minutes), then `python route_demo.py ask` again.** The same deployment, now in Cost mode. Learn: a routing mode change can take up to five minutes to take effect. In our test it took about ten. Run `python route_demo.py trace` to see the mode the router really uses: wait until it says `Routing mode: cost`. The deployment itself shows the new mode at once, before the router uses it.
    Expected: more prompts go to the cheaper models in the subset. With four prompts you may see no difference at all. `./setup.sh` without an argument switches back to Balanced.
 
 8. **Wrap up, no command.** One deployment, a model per prompt, and the `model` field tells you which. The subset decides which models are allowed, the mode decides how hard the router tries to save money. Where you need the same model on every request, use a direct deployment next to the router.
@@ -97,6 +97,8 @@ This deletes the model router deployment. Leave the shared project and deploymen
 Microsoft Learn:
 
 - Model router for Microsoft Foundry, concepts, supported models, regions, routing mode, model subset, billing: https://learn.microsoft.com/azure/foundry/openai/concepts/model-router
+- Supported models, regions and versions for model router: https://learn.microsoft.com/azure/foundry/openai/concepts/model-router-models
+- Deploy and configure model router, routing mode and model subset: https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-configure
 - Use model router for Microsoft Foundry, deployment REST call, Responses and Chat Completions samples, cost monitoring: https://learn.microsoft.com/azure/foundry/openai/how-to/model-router
 - How model router works, routing modes, when to use a direct deployment: https://learn.microsoft.com/azure/foundry/openai/concepts/model-router-how-it-works
 - Monitor model router, `model_selection_details` and routing trace (preview): https://learn.microsoft.com/azure/foundry/openai/how-to/monitor-model-router

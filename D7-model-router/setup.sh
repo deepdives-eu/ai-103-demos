@@ -11,8 +11,8 @@
 # REST call exactly as Learn shows it (PUT on the deployment, api-version 2025-10-01-preview).
 #
 # Sources:
-# https://learn.microsoft.com/azure/foundry/openai/how-to/model-router#configure-custom-settings-with-the-rest-api
-# https://learn.microsoft.com/azure/foundry/openai/concepts/model-router#supported-regions
+# https://learn.microsoft.com/azure/foundry/openai/how-to/model-router-configure#route-to-a-subset-of-models
+# https://learn.microsoft.com/azure/foundry/openai/concepts/model-router-models
 # https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability#global-standard
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -27,6 +27,9 @@ export AZURE_AI_AUTH_TOKEN=$(az account get-access-token --resource https://mana
 
 # Model subset: names and versions from the model router supported-models table.
 # All four are Azure OpenAI models, Global Standard in Sweden Central.
+# When a model retires it leaves the pool and this call fails with InvalidResourceProperties
+# (o4-mini did, November 19, 2026). Replace it with one from the table:
+# https://learn.microsoft.com/azure/foundry/openai/concepts/model-router-models#supported-models
 # No Claude (Marketplace-billed, and Learn says Claude must be deployed separately anyway),
 # no other providers: the subset is the guarantee, not the default pool.
 curl -sS --fail-with-body -X PUT \
@@ -43,7 +46,7 @@ curl -sS --fail-with-body -X PUT \
           {"format": "OpenAI", "name": "gpt-5.4-nano", "version": "2026-03-17"},
           {"format": "OpenAI", "name": "gpt-5.4-mini", "version": "2026-03-17"},
           {"format": "OpenAI", "name": "gpt-5.4",      "version": "2026-03-05"},
-          {"format": "OpenAI", "name": "o4-mini",      "version": "2025-04-16"}
+          {"format": "OpenAI", "name": "gpt-5.5",      "version": "2026-04-24"}
         ]
       }
     }
