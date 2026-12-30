@@ -19,7 +19,7 @@ import argparse
 import asyncio
 import os
 
-from agent_framework import Agent, AgentResponseUpdate
+from agent_framework import Agent, AgentResponse, AgentResponseUpdate
 from agent_framework.foundry import FoundryChatClient
 from agent_framework.orchestrations import GroupChatBuilder, GroupChatState
 from azure.identity import DefaultAzureCredential
@@ -148,17 +148,18 @@ async def run(max_reviews):
     print(f"Task: {TASK}\nReview cap: {max_reviews}")
 
     # Stream the turns, as in the Learn sample, and print each one when it is complete.
-    turns, author, buffer = [], None, []
+    # from_updates merges the pieces: the last one repeats the whole text and replaces the rest.
+    turns, author, updates = [], None, []
     stream = workflow.run(TASK, stream=True)
     async for event in stream:
         if event.type in ("intermediate", "output") and isinstance(event.data, AgentResponseUpdate):
             if event.data.author_name != author:
                 if author is not None:
-                    turns.append((author, "".join(buffer)))
-                author, buffer = event.data.author_name, []
-            buffer.append(event.data.text or "")
+                    turns.append((author, AgentResponse.from_updates(updates).text))
+                author, updates = event.data.author_name, []
+            updates.append(event.data)
     if author is not None:
-        turns.append((author, "".join(buffer)))
+        turns.append((author, AgentResponse.from_updates(updates).text))
     await stream.get_final_response()
 
     drafts, verdicts = [], []
